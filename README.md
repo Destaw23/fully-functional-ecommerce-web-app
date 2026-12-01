@@ -127,14 +127,27 @@ cd fully-functional-ecommerce-web-app
 
 | Component | Platform | Free Tier |
 | :--- | :--- | :--- |
-| **Frontend** | **Vercel** | Unlimited Bandwidth & Deployments |
-| **Backend** | **Render** | Free Web Service |
-| **Database** | **Neon.tech** | Free Serverless PostgreSQL |
+| **Frontend** | **Vercel** | Hobby plan with usage limits |
+| **Backend** | **Render** | Free Web Service with usage limits |
+| **Database** | **Neon.tech** | Free PostgreSQL plan with usage limits |
+
+Free plans have usage limits and may sleep when idle. Check each provider's current plan before deploying.
 
 ### **Deploy Steps**:
-1. **Database**: Create a free PostgreSQL instance on [Neon.tech](https://neon.tech) and copy `DATABASE_URL`.
-2. **Backend**: Connect repo to [Render.com](https://render.com), set Root Directory to `backend`, Build Command: `pip install -r requirements.txt && python manage.py migrate`, Start Command: `gunicorn core.wsgi:application`.
-3. **Frontend**: Connect repo to [Vercel.com](https://vercel.com), set Root Directory to `frontend`, add `VITE_API_URL` environment variable pointing to your Render API.
+1. **Database**: Create a PostgreSQL database on [Neon.tech](https://neon.tech) and copy its connection URL.
+2. **Backend**: Create a Web Service on [Render.com](https://render.com) from this repository:
+   - Root Directory: `backend`
+   - Build Command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
+   - Start Command: `gunicorn projects.wsgi:application`
+   - Set `DATABASE_URL` to the Neon connection URL, `SECRET_KEY` to a new secret, `DEBUG` to `False`, `ALLOWED_HOSTS` to your Render hostname, and `CORS_ALLOWED_ORIGINS` / `FRONTEND_URL` to your Vercel site URL. Set `BASE_URL` to the Render service URL.
+3. **Frontend**: Import the repository on [Vercel.com](https://vercel.com):
+   - Root Directory: `frontend`
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Set `VITE_API_URL` to your API URL, including `/api` (for example, `https://your-service.onrender.com/api`).
+4. Create an admin account from the Render Shell with `python manage.py createsuperuser`.
+
+The frontend includes Vercel SPA routing and sends API calls to `VITE_API_URL`. Django serves static assets through WhiteNoise. Production media storage is not configured: the current URL setup only serves uploaded files with `DEBUG=True`, and local files are not persistent on free web services. Configure external media storage before relying on product images or user uploads in production.
 
 ---
 
